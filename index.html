@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Student Attendance System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+body{margin:0;min-height:100vh;background:linear-gradient(120deg,#020617,#1e293b,#0f766e);}
+header{text-align:center;padding:30px;color:white;}
+header h1{font-size:34px;margin-bottom:8px;}
+header p{opacity:0.9;}
+.container{max-width:1200px;margin:auto;padding:20px;}
+.card{background:white;border-radius:14px;padding:25px;box-shadow:0 10px 25px rgba(0,0,0,0.3);}
+.card h2{color:#0f766e;margin-top:0;}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:25px;}
+input,select,button{width:100%;padding:12px;margin-top:10px;border-radius:8px;border:1px solid #ccc;font-size:15px;}
+button{background:#0f766e;color:white;border:none;cursor:pointer;}
+button:hover{background:#115e59;}
+.msg{color:red;margin-top:10px;}
+.hidden{display:none;}
+.sidebar{width:250px;position:fixed;left:0;top:0;bottom:0;background:#020617;color:white;padding:20px;display:none;}
+.sidebar h3{text-align:center;margin-bottom:20px;}
+.sidebar a{display:block;padding:12px;border-radius:8px;margin-bottom:8px;cursor:pointer;}
+.sidebar a:hover{background:#1e293b;}
+.main{margin-left:270px;padding:25px;display:none;}
+table{width:100%;border-collapse:collapse;}
+th,td{border:1px solid #ccc;padding:8px;text-align:center;}
+th{background:#0f766e;color:white;}
+footer{text-align:center;color:white;padding:15px;opacity:0.7;}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🎓 Welcome to Smart Attendance Portal</h1>
+<p>Professional student registration, login and attendance management system</p>
+</header>
+
+<div class="container" id="authSection">
+<div class="grid">
+
+<!-- STUDENT REGISTRATION -->
+<div class="card">
+<h2>Student Registration</h2>
+<input id="regRoll" placeholder="Roll Number (CAPS & NUMBERS)" oninput="this.value=this.value.replace(/[^A-Z0-9]/g,'')">
+<select id="regYear"><option value="">Select Year</option><option>1st</option><option>2nd</option><option>3rd</option><option>4th</option></select>
+<select id="regSection"><option value="">Select Section</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select>
+<select id="regBranch"><option value="">Select Branch</option><option>CSE</option><option>ECE</option><option>AIDS</option><option>CSC</option><option>CSD</option><option>CAI</option><option>EEE</option><option>MEC</option><option>CIVIL</option><option>ECM</option></select>
+<button onclick="registerStudent()">Register</button>
+<p class="msg" id="regMsg"></p>
+</div>
+
+<!-- STUDENT LOGIN -->
+<div class="card">
+<h2>Student Login</h2>
+<input id="studentLoginRoll" placeholder="Enter Roll Number" oninput="this.value=this.value.replace(/[^A-Z0-9]/g,'')">
+<button onclick="studentLogin()">Login</button>
+<p class="msg" id="studentLoginMsg"></p>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div class="card">
+<h2>Admin Login</h2>
+<input id="adminUser" placeholder="Admin Username">
+<input id="adminPass" type="password" placeholder="Admin Password">
+<button onclick="adminLogin()">Login</button>
+<p class="msg" id="adminLoginMsg"></p>
+</div>
+
+</div>
+</div>
+
+<div class="sidebar" id="sidebar">
+<h3 id="roleTitle"></h3>
+<a onclick="showPage('dashboard')">Dashboard</a>
+<a onclick="showPage('mark')" id="markBtn">Mark Attendance</a>
+<a onclick="showPage('records')">Attendance Records</a>
+<a onclick="exportExcel()">Export Excel</a>
+<a onclick="logout()">Logout</a>
+</div>
+
+<div class="main" id="main">
+<div id="dashboard" class="card"></div>
+
+<div id="mark" class="card hidden">
+<h2>Mark Attendance</h2>
+<select id="studentSelect"></select>
+<input type="date" id="attDate">
+<select id="attStatus"><option value="">Select Status</option><option>Present</option><option>Absent</option></select>
+<button onclick="markAttendance()">Save Attendance</button>
+</div>
+
+<div id="records" class="card hidden">
+<h2>Attendance History</h2>
+<table><thead><tr><th>Date</th><th>Roll</th><th>Year</th><th>Section</th><th>Branch</th><th>Status</th></tr></thead><tbody id="recordTable"></tbody></table>
+</div>
+</div>
+
+<footer>© 2026 Smart Attendance System | Academic Project</footer>
+
+<script>
+let students=JSON.parse(localStorage.getItem('students')||'{}');
+let attendance=JSON.parse(localStorage.getItem('attendance')||'[]');
+let currentUser={};
+
+function registerStudent(){
+    if(!regRoll.value||!regYear.value||!regSection.value||!regBranch.value){regMsg.innerText='All fields required';return;}
+    if(students[regRoll.value]){regMsg.innerText='Roll number already registered';return;}
+    students[regRoll.value]={year:regYear.value,section:regSection.value,branch:regBranch.value};
+    localStorage.setItem('students',JSON.stringify(students));
+    regMsg.style.color='green';regMsg.innerText='Registration successful';
+}
+
+function studentLogin(){
+    if(!students[studentLoginRoll.value]){studentLoginMsg.innerText='Student not registered';return;}
+    currentUser={role:'student',roll:studentLoginRoll.value};
+    startApp();
+}
+
+function adminLogin(){
+    if(adminUser.value!=='admin'||adminPass.value!=='admin123'){adminLoginMsg.innerText='Invalid admin credentials';return;}
+    currentUser={role:'admin'};
+    startApp();
+}
+
+function startApp(){
+    authSection.style.display='none';
+    sidebar.style.display='block';
+    main.style.display='block';
+    roleTitle.innerText=currentUser.role.toUpperCase();
+    if(currentUser.role==='student') markBtn.style.display='none';
+    loadDashboard();loadStudents();
+}
+
+function loadDashboard(){
+    let d=document.getElementById('dashboard');
+    if(currentUser.role==='admin'){
+        d.innerHTML=`<h2>Admin Dashboard</h2><p>Registered Students: ${Object.keys(students).length}</p><p>Total Attendance Records: ${attendance.length}</p>`;
+    }else{
+        let s=students[currentUser.roll];
+        let total=attendance.filter(a=>a.roll===currentUser.roll).length;
+        let present=attendance.filter(a=>a.roll===currentUser.roll&&a.status==='Present').length;
+        let percent=total?((present/total)*100).toFixed(1):0;
+        d.innerHTML=`<h2>Student Dashboard</h2><p><b>Roll:</b> ${currentUser.roll}</p><p><b>${s.year}-${s.section} ${s.branch}</b></p><p><b>Attendance %:</b> ${percent}%</p>`;
+    }
+}
+
+function loadStudents(){
+    if(currentUser.role!=='admin') return;
+    studentSelect.innerHTML='<option value="">Select Student</option>';
+    for(let r in students){let s=students[r];studentSelect.innerHTML+=`<option value="${r}">${r} | ${s.year}-${s.section} | ${s.branch}</option>`;}
+}
+
+function markAttendance(){
+    if(!studentSelect.value||!attDate.value||!attStatus.value){alert('Fill all fields');return;}
+    let s=students[studentSelect.value];
+    attendance.push({date:attDate.value,roll:studentSelect.value,year:s.year,section:s.section,branch:s.branch,status:attStatus.value});
+    localStorage.setItem('attendance',JSON.stringify(attendance));
+    alert('Attendance saved');
+}
+
+function showPage(id){['dashboard','mark','records'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');if(id==='records')loadRecords();}
+
+function loadRecords(){
+    recordTable.innerHTML='';
+    attendance.forEach(a=>{if(currentUser.role==='student'&&a.roll!==currentUser.roll)return;recordTable.innerHTML+=`<tr><td>${a.date}</td><td>${a.roll}</td><td>${a.year}</td><td>${a.section}</td><td>${a.branch}</td><td>${a.status}</td></tr>`;});
+}
+
+function exportExcel(){
+    let csv='Date,Roll,Year,Section,Branch,Status\n';
+    attendance.forEach(a=>{csv+=`${a.date},${a.roll},${a.year},${a.section},${a.branch},${a.status}\n`;});
+    let blob=new Blob([csv],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='attendance.csv';a.click();
+}
+
+function logout(){location.reload();}
+</script>
+</body>
+</html>
